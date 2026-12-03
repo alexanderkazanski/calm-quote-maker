@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calm Quote Maker</title>
+<style>
+:root{--bg:#f8f7f2;--ink:#2b2a26;--sub:#7d7a6c;--line:#e2e0d4;--card:#fffefb;--accent:#6f8460;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1e1b;--ink:#f1efe6;--sub:#a5a292;--line:#38362f;--card:#2a2925;--accent:#a9b99a}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px;display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){main{grid-template-columns:minmax(0,380px) minmax(0,1fr)}}
+h1{font-size:22px;margin:0 0 4px;font-weight:600}
+p.s{margin:0 0 14px;color:var(--sub);font:14px/1.4 system-ui,sans-serif}
+canvas{width:100%;height:auto;aspect-ratio:4/5;border-radius:10px;border:1px solid var(--line);display:block}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;font:14px system-ui,sans-serif}
+label{display:block;font-weight:600;margin:14px 0 6px}
+label:first-child{margin-top:0}
+textarea,input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:15px Georgia,serif}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:600 14px system-ui,sans-serif;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.list button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;font:14px Georgia,serif;font-weight:400;padding:9px 10px}
+#msg{min-height:18px;color:var(--sub);margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <canvas id="cv" width="1080" height="1350" aria-label="Instagram post preview"></canvas>
+    <div class="panel" style="margin-top:16px">
+      <label for="cap">Instagram caption</label>
+      <textarea id="cap" style="min-height:190px"></textarea>
+      <div class="row" style="margin-top:12px"><button id="cp" class="go">Copy caption</button></div>
+      <div id="cmsg" role="status" style="min-height:18px;color:var(--sub);margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h1>Calm Quote Maker</h1>
+    <p class="s">Original quotes, sized 1080 × 1350 for a vertical Instagram post.</p>
+    <label for="q">Quote (edit freely)</label>
+    <textarea id="q"></textarea>
+    <label>Style</label>
+    <div class="row" id="themes"></div>
+    <label for="h">Footer text</label>
+    <input type="text" id="h" value="stickaroundlife.shop">
+    <label>Pick a quote</label>
+    <div class="list" id="list"></div>
+    <div class="row" style="margin-top:14px">
+      <button id="shuf">Shuffle</button>
+      <button id="dl" class="go">Download PNG</button>
+    </div>
+    <div id="msg" role="status"></div>
+  </div>
+</main>
+<script>
+const QUOTES=[
+"Calm isn’t the absence of noise. It’s knowing where to rest inside it.",
+"Five quiet minutes can change the shape of an entire day.",
+"You don’t have to clear your mind. Just stop arguing with it.",
+"Breathe in what you need. Breathe out what you’ve been carrying.",
+"Peace is a practice, not a place you arrive at once.",
+"Thoughts are visitors. You get to decide how long they stay for tea.",
+"Slow down enough to notice that you’re already here.",
+"A calm mind isn’t built in a day. It’s built in a breath, repeated.",
+"Rest is not a reward. It’s part of the work.",
+"Come back to your breath. It never left.",
+"Begin with one slow breath. The rest can wait its turn.",
+"Stillness isn’t doing nothing. It’s doing one thing gently.",
+"Small pauses make big days feel lighter.",
+"When everything speeds up, let your exhale be the slowest thing in the room.",
+"You’re allowed to put the day down for a minute.",
+"Be gentle with yourself and steady with your habits.",
+"Calm grows in the spaces you protect.",
+"Notice one good thing. Then notice that you noticed."
+];
+/* Colors: background #f8f7f2 comes from the journal page; the rest are matched, edit here. */
+const THEMES={
+  Cream:{bg:"#f8f7f2",ink:"#2b2a26",accent:"#8a9a7b",sub:"#8b8878"},
+  Sage:{bg:"#dfe5d5",ink:"#26301f",accent:"#5f7550",sub:"#667559"},
+  Night:{bg:"#2b2a26",ink:"#f8f7f2",accent:"#b9c4a8",sub:"#a9a595"}
+};
+const TAGS="\n\n#meditation #mindfulness #calm #fivecalmminutes #stickaroundlife #breathe #selfcare";
+const CAPS=[
+"Some days are loud. Calm is learning where to rest inside the noise. Try one slow breath right now. 🌿\n\nSave this for your next busy day.",
+"You don’t need an hour. Five quiet minutes can reset the whole day.\n\nWhat will you do with yours today? Tell us below.",
+"Letting go of the idea that you have to “clear your mind” is the first step. Just notice, and come back.\n\nSend this to someone who needs the reminder.",
+"In through the nose, out through the mouth. Give yourself permission to put something down. 🌬️\n\nTake three slow breaths with us.",
+"Calm builds with practice, one small moment at a time. No finish line, just today.\n\nShare this with a friend who’s just starting out.",
+"Let thoughts come and go. You don’t have to serve every one of them.\n\nWhich thought can you let leave today?",
+"You’re already here. Slow down and feel it.\n\nLook around and name three things you can see.",
+"A calm mind isn’t built in a day. It’s built one breath at a time, repeated.\n\nTap save, then take that next breath.",
+"Rest is part of the work, not a prize you earn.\n\nGive yourself a pause today, no guilt attached.",
+"Lost your focus? That’s okay. Come back to your breath. It’s always been there. 🌿",
+"Not sure where to start? Start with one slow breath. The rest can wait.\n\nTry it now, then tell us how it felt.",
+"Doing less, gently, is still doing something.\n\nChoose one thing today and give it your full attention.",
+"A tiny pause can lighten a big day. Where could you fit one today?\n\nDrop a ⏸️ if you’ll try it.",
+"When life speeds up, make your exhale the slowest thing in the room.\n\nTry one long, slow exhale right now.",
+"Permission slip: you can put the day down for a minute.\n\nSet a timer for five and just breathe. Save this for later.",
+"Be gentle with yourself and steady with your habits. Progress is quiet.\n\nWhat small habit are you keeping this week?",
+"Calm grows in the spaces you protect. Guard a few quiet minutes today.\n\nShare this with someone who deserves a pause.",
+"Notice one good thing. Then notice that you noticed. ✨\n\nShare your one good thing in the comments."
+];
+const cap=document.getElementById("cap"),cmsg=document.getElementById("cmsg");
+const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+const q=document.getElementById("q"),h=document.getElementById("h"),msg=document.getElementById("msg");
+let theme="Cream",idx=0;
+function wrap(text,max){const w=text.split(/\s+/),lines=[];let l="";for(const x of w){const t=l?l+" "+x:x;if(ctx.measureText(t).width>max&&l){lines.push(l);l=x}else l=t}if(l)lines.push(l);return lines}
+function draw(){
+  const t=THEMES[theme],W=1080,H=1350;
+  ctx.fillStyle=t.bg;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle=t.accent;ctx.globalAlpha=.55;ctx.lineWidth=2;ctx.strokeRect(54,54,W-108,H-108);ctx.globalAlpha=1;
+  const text=q.value.trim()||" ",maxW=800,maxH=720;
+  let size=88,lines;
+  for(;size>=40;size-=2){ctx.font="italic "+size+"px Georgia, 'Times New Roman', serif";lines=wrap(text,maxW);if(lines.length*size*1.32<=maxH)break}
+  const lh=size*1.32,total=lines.length*lh,top=H/2-total/2+8;
+  ctx.fillStyle=t.accent;ctx.fillRect(W/2-40,top-70,80,4);
+  ctx.fillStyle=t.ink;ctx.textAlign="center";ctx.textBaseline="middle";
+  lines.forEach((ln,i)=>ctx.fillText(ln,W/2,top+i*lh+lh/2));
+  ctx.fillStyle=t.accent;ctx.fillRect(W/2-40,top+total+40,80,4);
+  ctx.fillStyle=t.sub;ctx.font="30px Georgia, serif";
+  if("letterSpacing" in ctx)ctx.letterSpacing="6px";
+  ctx.fillText("STICKAROUNDLIFE",W/2,H-150);
+  if("letterSpacing" in ctx)ctx.letterSpacing="1px";
+  ctx.font="26px Georgia, serif";ctx.fillText(h.value,W/2,H-105);
+  if("letterSpacing" in ctx)ctx.letterSpacing="0px";
+}
+function setQuote(i){idx=i;q.value=QUOTES[i];cap.value=CAPS[i]+TAGS;draw()}
+const th=document.getElementById("themes");
+Object.keys(THEMES).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{theme=n;[...th.children].forEach(c=>c.classList.toggle("on",c===b));draw()};if(n===theme)b.className="on";th.appendChild(b)});
+const list=document.getElementById("list");
+QUOTES.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s;b.onclick=()=>setQuote(i);list.appendChild(b)});
+document.getElementById("shuf").onclick=()=>{let n;do{n=Math.floor(Math.random()*QUOTES.length)}while(n===idx);setQuote(n)};
+q.addEventListener("input",draw);h.addEventListener("input",draw);
+document.getElementById("dl").onclick=async()=>{
+  msg.textContent="";
+  try{
+    const d=await claude.use("downloads");
+    if(!d){msg.textContent="Saving isn’t available here. Press and hold the preview to save the image.";return}
+    const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+    await d.save({filename:"calm-quote.png",data:blob});
+    msg.textContent="Saved.";
+  }catch(e){msg.textContent=(e&&e.code==="declined")?"Download cancelled.":"Couldn’t save. Press and hold the preview to save it instead."}
+};
+document.getElementById("cp").onclick=async()=>{
+  cmsg.textContent="";
+  try{await navigator.clipboard.writeText(cap.value);cmsg.textContent="Copied. Paste it into your Instagram post."}
+  catch(e){cap.focus();cap.select();try{document.execCommand("copy");cmsg.textContent="Copied. Paste it into your Instagram post."}catch(e2){cmsg.textContent="Caption selected. Copy it manually."}}
+};
+setQuote(0);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
