@@ -140,12 +140,15 @@ q.addEventListener("input",draw);h.addEventListener("input",draw);
 document.getElementById("dl").onclick=async()=>{
   msg.textContent="";
   try{
-    const d=await claude.use("downloads");
-    if(!d){msg.textContent="Saving isn’t available here. Press and hold the preview to save the image.";return}
     const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
-    await d.save({filename:"calm-quote.png",data:blob});
+    if(!blob)throw new Error("export failed");
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    a.href=url;a.download="calm-quote.png";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
     msg.textContent="Saved.";
-  }catch(e){msg.textContent=(e&&e.code==="declined")?"Download cancelled.":"Couldn’t save. Press and hold the preview to save it instead."}
+  }catch(e){msg.textContent="Couldn’t save. Press and hold the preview to save it instead."}
 };
 document.getElementById("cp").onclick=async()=>{
   cmsg.textContent="";
